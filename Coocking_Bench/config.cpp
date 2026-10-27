@@ -311,10 +311,16 @@ class CfgVehicles
 		};
 	};
 
+	// NB: niente += qui: Bottle_Base e' ridefinito sopra con i suoi inventorySlot,
+	// e += partirebbe da quelli perdendo gli slot vanilla (CookingEquipment = fornelli).
 	class Pot: Bottle_Base
 	{
-		inventorySlot[] += 
+		inventorySlot[] = 
 		{
+			"CookingEquipment",
+			"DirectCookingA",
+			"DirectCookingB",
+			"DirectCookingC",
 			"TH_CB_CookEquipment_5",
 			"TH_CB_CookEquipment_6"
 		};
@@ -327,10 +333,16 @@ class CfgVehicles
 			"TH_CB_CookEquipment_6"
 		};
 	};
+	// NB: niente += qui: Bottle_Base e' ridefinito sopra con i suoi inventorySlot,
+	// e += partirebbe da quelli perdendo gli slot vanilla (CookingEquipment = fornelli).
 	class Cauldron: Bottle_Base
 	{
-		inventorySlot[] += 
+		inventorySlot[] = 
 		{
+			"CookingEquipment",
+			"DirectCookingA",
+			"DirectCookingB",
+			"DirectCookingC",
 			"TH_CB_CookEquipment_5",
 			"TH_CB_CookEquipment_6"
 		};
