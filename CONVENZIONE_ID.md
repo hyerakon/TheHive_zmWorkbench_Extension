@@ -115,7 +115,7 @@ Esempi
 | 6101 / 6102 / 6103 | Permesso Cuoco / Armaiolo / Farmacista (`TH_Permesso_*`, TH_MarketTweaks) |
 | 8001–8025 | Recipe Book 001–025 (8000 + NNN) |
 | 8501–8550 | Recipe Paper 001–050 (8500 + NNN; 048–050 senza ricette per ora) |
-| 9010 / 9020 | Marinaio infetto PT1 / PT2 |
+| 9001 / 9002 / 9003 | Marinaio infetto: 1°, 2° e ultimo stadio (achievement indipendenti: carne umana 1 boccone / 2.500 / 10.000 bocconi ≈ 1 / 250 / 1.000 pezzi; fazione CrewInfected / CrewInfectedSevere / CrewInfectedElite) |
 
 ID scritti nel codice:
 - TheHive_Core: 10510 e 20110 (InitC_QuestsIntegration, teletrasporti); 6101/6102/6103 (default di TH_MarketTweaks).
