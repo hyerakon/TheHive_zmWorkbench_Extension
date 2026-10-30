@@ -57,7 +57,10 @@ Esempi
 | `61NN` | Permessi |
 | `80NN` | Recipe Book NNN (8000 + NNN) |
 | `85NN` | Recipe Paper NNN (8500 + NNN) |
-| `90` | Marinaio infetto |
+| `900Z` | Marinaio infetto: stadi dell'infezione (gli unici della W 9 validi per tutti) |
+| `901Z` | Infetti – Cannibalismo (solo fazioni infette, filtro in TheHive_Core) |
+| `902Z` | Infetti – Caccia (solo fazioni infette) |
+| `903Z` | Infetti – Branco (solo fazioni infette) |
 
 ## Regole pratiche
 - Gli obiettivi Expansion hanno ID propri per tipo (Travel, Collection, Action…): si usa lo stesso schema, cioè l'obiettivo Z della quest. Le quest con un solo obiettivo usano l'ID della quest (es. quest 5100 / obiettivo Action 5100).
@@ -88,6 +91,7 @@ Esempi
 | 11400 | Archivio (PC) |
 | 11500 | Telefono di servizio - Sala Comandi |
 | 11600 | Archivio Ricercati — Registro Sicurezza |
+| 11700 | NPC Cannibali (**disattivato**, posizione da definire; fazione CrewInfected) |
 | 20100 | Ania Rybak (punto d'imbarco, isola sud-ovest) |
 | 30000 | Bacheca degli Annunci - Okubo Outpost |
 
@@ -101,6 +105,7 @@ Esempi
 | 10310 Rimettiti al lavoro | 10300 | 10311 |
 | 10510 Passaggio per l'isola sud-ovest | 10500 | 10511 (teletrasporto, TheHive_Core) |
 | 20110 Ritorno alla S.S. Brena | 20100 | 20111 (teletrasporto, TheHive_Core) |
+| 11710 Tributo (**disattivata**, ripetibile) | 11700 → 11700 | 11711 (consegna 10 HumanSteakMeat) |
 
 ### Quest di servizio
 | ID | Quest |
@@ -116,11 +121,18 @@ Esempi
 | 8001–8025 | Recipe Book 001–025 (8000 + NNN) |
 | 8501–8550 | Recipe Paper 001–050 (8500 + NNN; 048–050 senza ricette per ora) |
 | 9001 / 9002 / 9003 | Marinaio infetto: 1°, 2° e ultimo stadio (achievement indipendenti: carne umana 1 boccone / 2.500 / 10.000 bocconi ≈ 1 / 250 / 1.000 pezzi; fazione CrewInfected / CrewInfectedSevere / CrewInfectedElite) |
+| 9010–9013 | Cannibale: Il primo taglio I–III (1 / 10 / 50 cadaveri macellati), Dispensa (100) – XP Sopravvivenza |
+| 9014–9016 | Cannibale: Budella fresche (200 bocconi), Comunione (5 imboccate), Crudo (250 bocconi di carne cruda) – XP Metabolismo |
+| 9020–9023 | Caccia: Ex compagni I–III (1 / 25 / 100 Crew), Naufraghi in pentola (25 Castaway) – XP Forza |
+| 9024–9026 | Caccia: Lama d'osso (10), Come una bestia (25 in mischia), Ritorno a bordo (5 entro 150 m dalla Brena) – XP Furtività |
+| 9030–9031 | Branco: Fiuto (50 lupi o orsi), Il re del branco (1 orso) – XP Caccia |
 
 ID scritti nel codice:
 - TheHive_Core: 10510 e 20110 (InitC_QuestsIntegration, teletrasporti); 6101/6102/6103 (default di TH_MarketTweaks).
 - TheHive_zmWorkbench_Extension: formule 8000 + NNN e 8500 + NNN (default di RecipesBooks).
+- TheHive_Core: filtro di fazione sulle quest 9010–9999, regole extra su 9016 (cibo crudo) e 9025 (solo mischia) (th_quest/InfectedAchievements).
 - Costanti di InitC senza quest corrispondente: 1002–1005, 1010, 1013, 1100 (in W 0–1).
 
 ### Storico
+- 30/10/2026: achievement delle fazioni infette 9010–9031 (premi in LavoriBonus `INF_*`), NPC Cannibali 11700 e quest Tributo 11710 disattivati.
 - v2 (22/10/2026): W ridistribuiti (0–1 staff, 2–5 job & reward, 6–7 attività, 8 ricette); regola Z per gli achievement semplici; ID 0 alla INIT (ex 3000); qualifiche ex 3100–3300 → 6001–6003; permessi ex 4100–4300 → 6101–6103; Recipe Book ex 6010–6250 → 8001–8025; Recipe Paper ex 7010–7470 → 8501–8547 (+ 8548–8550 nuovi); test 5000 eliminata. Applicata insieme al wipe del server.
