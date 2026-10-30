@@ -93,7 +93,7 @@ Esempi
 | 11600 | Archivio Ricercati — Registro Sicurezza |
 | 11700 | NPC Cannibali (**disattivato**, posizione da definire; fazione CrewInfected) |
 | 20100 | Ania Rybak (punto d'imbarco, isola sud-ovest) |
-| 30000 | Bacheca degli Annunci - Okubo Outpost |
+| 30000 | Bacheca degli Annunci - Okubo Outpost (**disattivato**) |
 
 ### Quest NPC
 | Quest | Giver → consegna | Obiettivi |
@@ -134,5 +134,6 @@ ID scritti nel codice:
 - Costanti di InitC senza quest corrispondente: 1002–1005, 1010, 1013, 1100 (in W 0–1).
 
 ### Storico
+- 30/10/2026: Okubo Outpost disattivato: NPC 30000 e 30500 `Active 0`, quest 10530/30530 disattivate, file .dze, trader, traderzone e deposito in `Scenari_Futuri/Okubo` (server).
 - 30/10/2026: achievement delle fazioni infette 9010–9031 (premi in LavoriBonus `INF_*`), NPC Cannibali 11700 e quest Tributo 11710 disattivati.
 - v2 (22/10/2026): W ridistribuiti (0–1 staff, 2–5 job & reward, 6–7 attività, 8 ricette); regola Z per gli achievement semplici; ID 0 alla INIT (ex 3000); qualifiche ex 3100–3300 → 6001–6003; permessi ex 4100–4300 → 6101–6103; Recipe Book ex 6010–6250 → 8001–8025; Recipe Paper ex 7010–7470 → 8501–8547 (+ 8548–8550 nuovi); test 5000 eliminata. Applicata insieme al wipe del server.
