@@ -52,7 +52,9 @@ Esempi
 | `513Z` | Medicina – Chirurgo (ricompensa solo Medico) |
 | `514Z`–`519Z` | riservati a Medicina |
 | `520Z` | Perk riservati delle skill normali: achievement che regalano un perk "solo certificato/lavoro" a chiunque li completi |
-| `521Z`–`529Z`, `53`–`59`, W 2 e 4 | liberi per altri achievement JOB & REWARD |
+| `530Z` | Recupero – Medicina: achievement ripetibili che restituiscono l'esperienza persa alla morte (TH_SkillRecovery) |
+| `531Z` | Recupero – altre abilità (atletica, forza, furtività, sopravvivenza, caccia, pesca, agricoltura, metabolismo) |
+| `521Z`–`529Z`, `532Z`–`539Z`, `54`–`59`, W 2 e 4 | liberi per altri achievement JOB & REWARD |
 | `60NN` | Qualifiche |
 | `61NN` | Permessi |
 | `80NN` | Recipe Book NNN (8000 + NNN) |
@@ -117,6 +119,8 @@ Esempi
 | 5120–5126 | Medicina – Sanitario (7 achievement) |
 | 5130–5132 | Medicina – Chirurgo (3 achievement) |
 | 5200–5205 | Perk riservati: Pathfinder, FishermanLuck, MushroomPremonition, MasterStroke, SilentKiller, Ninja |
+| 5300–5302 | Recupero Medicina: Turno di guardia medica, Turno in infermeria (giornalieri), Sala operatoria (settimanale) |
+| 5310–5317 | Recupero: Atletica, Forza, Furtività, Sopravvivenza, Caccia, Pesca, Agricoltura, Metabolismo (giornalieri) |
 | 6001 / 6002 / 6003 | Qualifica Cuoco / Armaiolo / Farmacista (`TH_Qualifica_*`) |
 | 6101 / 6102 / 6103 | Permesso Cuoco / Armaiolo / Farmacista (`TH_Permesso_*`, TH_MarketTweaks) |
 | 8001–8025 | Recipe Book 001–025 (8000 + NNN) |
