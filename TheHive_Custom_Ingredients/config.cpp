@@ -46,6 +46,7 @@ class CfgVehicles
     
 	//! PACK ARMI 
 	class SmallProtectorCase;
+	class Inventory_Base;
 	class TH_CS_WeaponPack_BASE: SmallProtectorCase
 	{
 		scope = 1;
@@ -589,7 +590,7 @@ class CfgVehicles
 	
 	
 	//! PACK OGGETTI
-	class TH_CS_Supply_BASE: SmallProtectorCase
+	class TH_CS_Supply_BASE: Inventory_Base // non Container_Base: Expansion scala il prezzo per la quantita' (prima un pacco al 30% valeva come pieno)
 	{
 		scope=1;
 		displayName="$STR_CfgVehicles_SmallProtectorCase0";
