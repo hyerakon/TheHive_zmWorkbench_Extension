@@ -1030,7 +1030,6 @@ class CfgVehicles
 	};
 	
 	//! CIRCUITS BOARDS
-	class Inventory_Base;
 	class TH_CS_Craft_Tool_BASE: Inventory_Base
 	{
 		scope=0;
