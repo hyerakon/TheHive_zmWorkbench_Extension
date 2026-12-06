@@ -1,88 +1,186 @@
 FrameWidgetClass TH_ModuleChecks {
  ignorepointer 1
- position 95 184
- size 440 48
+ position 95 210
+ size 310 74
  hexactpos 1
  vexactpos 1
  hexactsize 1
  vexactsize 1
  {
   CheckBoxWidgetClass TH_CheckTerminal {
-   position 0 0
-   size 90 22
+   position 0 2
+   size 18 18
    hexactpos 1
    vexactpos 1
    hexactsize 1
    vexactsize 1
-   text " Terminal"
+   text ""
+  }
+  TextWidgetClass TH_LabelCheckTerminal {
+   ignorepointer 1
+   position 22 0
+   size 80 22
+   hexactpos 1
+   vexactpos 1
+   hexactsize 1
+   vexactsize 1
+   text "Terminal"
    font "WorkbenchMod/GUI/fonts/Coolvetica2"
    "text color" 1 1 1 1
+   "exact text" 1
+   "exact text size" 11
+   "text halign" left
+   "text valign" center
   }
   CheckBoxWidgetClass TH_CheckMortarPestle {
-   position 95 0
-   size 110 22
+   position 105 2
+   size 18 18
    hexactpos 1
    vexactpos 1
    hexactsize 1
    vexactsize 1
-   text " Mortar Pestle"
+   text ""
+  }
+  TextWidgetClass TH_LabelCheckMortarPestle {
+   ignorepointer 1
+   position 127 0
+   size 80 22
+   hexactpos 1
+   vexactpos 1
+   hexactsize 1
+   vexactsize 1
+   text "Mortar Pestle"
    font "WorkbenchMod/GUI/fonts/Coolvetica2"
    "text color" 1 1 1 1
+   "exact text" 1
+   "exact text size" 11
+   "text halign" left
+   "text valign" center
   }
   CheckBoxWidgetClass TH_CheckMicroscope {
-   position 210 0
-   size 100 22
+   position 205 2
+   size 18 18
    hexactpos 1
    vexactpos 1
    hexactsize 1
    vexactsize 1
-   text " Microscope"
+   text ""
+  }
+  TextWidgetClass TH_LabelCheckMicroscope {
+   ignorepointer 1
+   position 227 0
+   size 80 22
+   hexactpos 1
+   vexactpos 1
+   hexactsize 1
+   vexactsize 1
+   text "Microscope"
    font "WorkbenchMod/GUI/fonts/Coolvetica2"
    "text color" 1 1 1 1
+   "exact text" 1
+   "exact text size" 11
+   "text halign" left
+   "text valign" center
   }
   CheckBoxWidgetClass TH_CheckCondenser {
-   position 315 0
-   size 100 22
+   position 0 28
+   size 18 18
    hexactpos 1
    vexactpos 1
    hexactsize 1
    vexactsize 1
-   text " Condenser"
+   text ""
+  }
+  TextWidgetClass TH_LabelCheckCondenser {
+   ignorepointer 1
+   position 22 26
+   size 80 22
+   hexactpos 1
+   vexactpos 1
+   hexactsize 1
+   vexactsize 1
+   text "Condenser"
    font "WorkbenchMod/GUI/fonts/Coolvetica2"
    "text color" 1 1 1 1
+   "exact text" 1
+   "exact text size" 11
+   "text halign" left
+   "text valign" center
   }
   CheckBoxWidgetClass TH_CheckScale {
-   position 0 26
-   size 90 22
+   position 105 28
+   size 18 18
    hexactpos 1
    vexactpos 1
    hexactsize 1
    vexactsize 1
-   text " Scale"
+   text ""
+  }
+  TextWidgetClass TH_LabelCheckScale {
+   ignorepointer 1
+   position 127 26
+   size 80 22
+   hexactpos 1
+   vexactpos 1
+   hexactsize 1
+   vexactsize 1
+   text "Scale"
    font "WorkbenchMod/GUI/fonts/Coolvetica2"
    "text color" 1 1 1 1
+   "exact text" 1
+   "exact text size" 11
+   "text halign" left
+   "text valign" center
   }
   CheckBoxWidgetClass TH_CheckStill {
-   position 95 26
-   size 90 22
+   position 205 28
+   size 18 18
    hexactpos 1
    vexactpos 1
    hexactsize 1
    vexactsize 1
-   text " Still"
+   text ""
+  }
+  TextWidgetClass TH_LabelCheckStill {
+   ignorepointer 1
+   position 227 26
+   size 80 22
+   hexactpos 1
+   vexactpos 1
+   hexactsize 1
+   vexactsize 1
+   text "Still"
    font "WorkbenchMod/GUI/fonts/Coolvetica2"
    "text color" 1 1 1 1
+   "exact text" 1
+   "exact text size" 11
+   "text halign" left
+   "text valign" center
   }
   CheckBoxWidgetClass TH_CheckStove {
-   position 210 26
-   size 90 22
+   position 0 54
+   size 18 18
    hexactpos 1
    vexactpos 1
    hexactsize 1
    vexactsize 1
-   text " Stove"
+   text ""
+  }
+  TextWidgetClass TH_LabelCheckStove {
+   ignorepointer 1
+   position 22 52
+   size 80 22
+   hexactpos 1
+   vexactpos 1
+   hexactsize 1
+   vexactsize 1
+   text "Stove"
    font "WorkbenchMod/GUI/fonts/Coolvetica2"
    "text color" 1 1 1 1
+   "exact text" 1
+   "exact text size" 11
+   "text halign" left
+   "text valign" center
   }
  }
 }
