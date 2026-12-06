@@ -29,7 +29,30 @@ WS_ROOT = os.path.dirname(EXT_ROOT)
 DEFAULT_BASE = os.path.join(WS_ROOT, "WorkbenchMod", "Scripts", "5_Mission", "GUI", "WorkbenchMenu.c")
 DEFAULT_OUT = os.path.join(EXT_ROOT, "zmWorkbench_Integration", "Scripts", "5_Mission", "GUI", "TH_WorkbenchMenu.c")
 
-METHODS = ["Init", "ShowModuleTooltip", "UpdateModuleDisplay", "UpdateRequirements"]
+METHODS = ["Init", "ShowModuleTooltip", "UpdateModuleDisplay", "UpdateRequirements",
+           "BuildCategoryTabs", "BuildSubcategoryTabs", "CategoryHasSubcategories"]
+
+# Metodi delle schede categorie/sottocategorie: la base li costruisce da TUTTE le ricette;
+# qui usano TH_GetMenuRecipes, che con il filtro TH attivo restituisce solo le ricette
+# visibili al giocatore su questo banco (niente schede vuote).
+MENU_RECIPES_METHODS = {"BuildCategoryTabs": "thCatRecipes", "BuildSubcategoryTabs": "thSubRecipes",
+                        "CategoryHasSubcategories": "thHasSubRecipes"}
+
+# Metodi scritti a mano, aggiunti in fondo alla classe generata
+EXTRA_METHODS = """    // TH: ricette da cui costruire le schede categorie/sottocategorie.
+    // Filtro TH spento (o admin): tutte le ricette, come la WorkbenchMod.
+    // Filtro acceso: solo quelle che il giocatore vede su questo banco (GetAvailableRecipes).
+    array<ref WorkbenchRecipe> TH_GetMenuRecipes(WorkbenchRecipeManager manager)
+    {
+        if (!manager || !manager.recipes) {
+            return new array<ref WorkbenchRecipe>;
+        }
+        if (!m_Workbench || !TH_WB_RecipeVisibility.Get().IsFilterActive()) {
+            return manager.recipes;
+        }
+        return manager.GetAvailableRecipes(m_Workbench, m_Workbench.GetWorkbenchID());
+    }
+"""
 
 
 def find_block_end(src, open_idx):
@@ -125,6 +148,21 @@ def patch(name, body):
             "    moduleClasses.Insert(thModSlots.Get(thModIdx), thModClasses.Get(thModIdx));",
             "}",
         ], name)
+    if name in MENU_RECIPES_METHODS:
+        var = MENU_RECIPES_METHODS[name]
+        if var in body:
+            raise SystemExit("ERRORE: nome variabile %s gia' usato in %s" % (var, name))
+        anchor = "foreach (WorkbenchRecipe recipe : manager.recipes) {"
+        if body.count(anchor) != 1:
+            raise SystemExit("ERRORE in %s: punto di aggancio trovato %d volte:\n  %s" % (name, body.count(anchor), anchor))
+        idx = body.index(anchor)
+        line_start = body.rfind("\n", 0, idx) + 1
+        indent = body[line_start:idx]
+        body = (body[:idx]
+                + "// TH: solo le ricette visibili al giocatore quando il filtro TH e' attivo\n"
+                + indent + "array<ref WorkbenchRecipe> " + var + " = TH_GetMenuRecipes(manager);\n"
+                + indent + "foreach (WorkbenchRecipe recipe : " + var + ") {"
+                + body[idx + len(anchor):])
     return body
 
 
@@ -144,11 +182,12 @@ def main():
     header = (
         "// FILE GENERATO da tools/sync_th_workbenchmenu.py - non modificare a mano.\n"
         "// Metodi copiati dalla WorkbenchMenu.c della WorkbenchMod con le sole aggiunte TH\n"
-        "// (layout TH_LAYOUT_MAIN e moduli da TH_WB_Modules). Dopo un aggiornamento della\n"
+        "// (layout TH_LAYOUT_MAIN, moduli da TH_WB_Modules, schede categorie filtrate con\n"
+        "// TH_GetMenuRecipes). Dopo un aggiornamento della\n"
         "// WorkbenchMod rilanciare lo script.\n"
         "modded class WorkbenchMenu extends UIScriptedMenu\n{\n"
     )
-    out = header + "\n\n".join(parts) + "\n};\n"
+    out = header + "\n\n".join(parts) + "\n\n" + EXTRA_METHODS + "};\n"
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         f.write(out)
     print("Scritto %s (%d righe)" % (args.out, out.count("\n")))

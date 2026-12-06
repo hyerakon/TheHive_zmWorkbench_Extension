@@ -1,6 +1,7 @@
 // FILE GENERATO da tools/sync_th_workbenchmenu.py - non modificare a mano.
 // Metodi copiati dalla WorkbenchMenu.c della WorkbenchMod con le sole aggiunte TH
-// (layout TH_LAYOUT_MAIN e moduli da TH_WB_Modules). Dopo un aggiornamento della
+// (layout TH_LAYOUT_MAIN, moduli da TH_WB_Modules, schede categorie filtrate con
+// TH_GetMenuRecipes). Dopo un aggiornamento della
 // WorkbenchMod rilanciare lo script.
 modded class WorkbenchMenu extends UIScriptedMenu
 {
@@ -1079,5 +1080,276 @@ modded class WorkbenchMenu extends UIScriptedMenu
         m_LastBuiltRecipeID = recipe.GetID();
         m_LastBuiltVariantIndex = m_SelectedVariantIndex;
         m_LastBuiltCraftQuantity = m_CraftQuantity;
+    }
+
+    override void BuildCategoryTabs() {
+        if (!m_CategoryTabsContainer) {
+            WBDebug("[WorkbenchMod] ERROR: CategoryTabsContainer not found!");
+            return;
+        }
+        
+        // Clear existing tabs
+        Widget child = m_CategoryTabsContainer.GetChildren();
+        while (child) {
+            Widget next = child.GetSibling();
+            delete child;
+            child = next;
+        }
+        m_CategoryTabPanels.Clear();
+        m_CategoryTabs.Clear();
+        m_CategoryTabBackgrounds.Clear();
+        m_Categories.Clear();
+        
+        // Always add "All" first
+        m_Categories.Insert(WorkbenchConstants.CATEGORY_ALL);
+        
+        // Collect unique categories from recipes
+        WorkbenchRecipeManager manager = GetWorkbenchRecipeManager();
+        // TH: solo le ricette visibili al giocatore quando il filtro TH e' attivo
+        array<ref WorkbenchRecipe> thCatRecipes = TH_GetMenuRecipes(manager);
+        foreach (WorkbenchRecipe recipe : thCatRecipes) {
+            if (recipe.category != "" && recipe.category != WorkbenchConstants.CATEGORY_ALL) {
+                if (m_Categories.Find(recipe.category) == -1) {
+                    m_Categories.Insert(recipe.category);
+                }
+            }
+        }
+        
+        // Add Repair as a special category at the end (only if enabled)
+        if (manager.IsRepairSystemEnabled()) {
+            m_Categories.Insert("Repair");
+        }
+        
+        WBDebug("[WorkbenchMod] Building " + m_Categories.Count().ToString() + " category tabs");
+        
+        // Create a button for each category
+        // Manual left-to-right positioning (instead of GridSpacerWidgetClass) avoids a resolution-dependent
+        // stacking bug where tabs collapse on top of each other at 4K (3840x2160).
+        // Script SetPos/SetSize work in raw screen pixels, so all fixed pixel values must be
+        // multiplied by the resolution scale to match the engine-scaled text/layout sizes.
+        float uiScale = GetUIHeightScale();
+        float curX = 0;
+        float tabSpacing = 4.0 * uiScale;
+        for (int i = 0; i < m_Categories.Count(); i++) {
+            string category = m_Categories.Get(i);
+            
+            Widget tabPanel = GetGame().GetWorkspace().CreateWidgets(WorkbenchConstants.LAYOUT_CATEGORY_TAB, m_CategoryTabsContainer);
+            if (tabPanel) {
+                // Find the button and other widgets inside
+                ButtonWidget tabButton = ButtonWidget.Cast(tabPanel.FindAnyWidget("TabBtn"));
+                ImageWidget tabBg = ImageWidget.Cast(tabPanel.FindAnyWidget("TabBg"));
+                TextWidget tabText = TextWidget.Cast(tabPanel.FindAnyWidget("TabText"));
+                
+                // Format display text - use stringtable for hardcoded categories, uppercase for JSON categories
+                string displayText = category;
+                if (category == WorkbenchConstants.CATEGORY_ALL) {
+                    displayText = Widget.TranslateString("#STR_wb_category_all");
+                }
+                else if (category == "Repair") {
+                    displayText = Widget.TranslateString("#STR_wb_category_repair");
+                }
+                else {
+                    displayText.ToUpper();
+                }
+                
+                if (tabText) {
+                    tabText.SetText(displayText);
+                }
+                
+                // Measure the actual rendered text width (character-count heuristics don't scale
+                // correctly at every UI scale/resolution, e.g. 4K) and size the tab to fit it.
+                // GetTextSize already returns resolution-scaled pixels, so only the padding and
+                // minimum width need the uiScale multiplier.
+                float width = 60 * uiScale;
+                if (tabText) {
+                    int textW, textH;
+                    tabText.GetTextSize(textW, textH);
+                    width = Math.Max(60 * uiScale, textW + (30 * uiScale));
+                }
+                
+                // Position and size the panel manually
+                tabPanel.SetPos(curX, 0);
+                tabPanel.SetSize(width, 40 * uiScale);
+                curX = curX + width + tabSpacing;
+                
+                // Store category index in UserID on both panel and button
+                tabPanel.SetUserID(i);
+                if (tabButton) tabButton.SetUserID(i);
+                
+                m_CategoryTabPanels.Insert(tabPanel);
+                m_CategoryTabs.Insert(tabButton);
+                m_CategoryTabBackgrounds.Insert(tabBg);
+                WBDebug("[WorkbenchMod] Created tab for category: " + category + " (width: " + width.ToString() + ")");
+            }
+        }
+        
+        // Highlight the current category tab
+        UpdateTabHighlight();
+    }
+
+    override void BuildSubcategoryTabs(string categoryOverride = "") {
+        if (!m_SubcategoryTabsContainer) {
+            WBDebug("[WorkbenchMod] WARNING: SubcategoryTabsContainer not found!");
+            return;
+        }
+        
+        string category = m_CurrentCategory;
+        if (categoryOverride != "") {
+            category = categoryOverride;
+        }
+        m_SubcategoryDisplayCategory = category;
+        
+        // Clear existing dropdown items
+        Widget child = m_SubcategoryTabsContainer.GetChildren();
+        while (child) {
+            Widget next = child.GetSibling();
+            delete child;
+            child = next;
+        }
+        m_SubcategoryTabPanels.Clear();
+        m_SubcategoryTabs.Clear();
+        m_SubcategoryTabBackgrounds.Clear();
+        m_Subcategories.Clear();
+        
+        // Only reset the real selected filter when actually (re)building for the active
+        // category — a hover preview of a different category must not clear it.
+        if (category == m_CurrentCategory) {
+            m_CurrentSubcategory = "";
+        }
+        
+        // Don't build subcategories for "All" category or Repair
+        if (category == WorkbenchConstants.CATEGORY_ALL || category == "Repair") {
+            HideSubcategoryTabs();
+            return;
+        }
+        
+        // Collect unique subcategories from recipes in the given category
+        WorkbenchRecipeManager manager = GetWorkbenchRecipeManager();
+        // TH: solo le ricette visibili al giocatore quando il filtro TH e' attivo
+        array<ref WorkbenchRecipe> thSubRecipes = TH_GetMenuRecipes(manager);
+        foreach (WorkbenchRecipe recipe : thSubRecipes) {
+            if (recipe.category == category && recipe.subcategory != "") {
+                if (m_Subcategories.Find(recipe.subcategory) == -1) {
+                    m_Subcategories.Insert(recipe.subcategory);
+                }
+            }
+        }
+        
+        // If no subcategories found, hide the dropdown
+        if (m_Subcategories.Count() == 0) {
+            HideSubcategoryTabs();
+            return;
+        }
+        
+        // Insert "All" at the front so users can clear the subcategory filter
+        m_Subcategories.InsertAt(WorkbenchConstants.CATEGORY_ALL, 0);
+        
+        WBDebug("[WorkbenchMod] Building " + m_Subcategories.Count().ToString() + " dropdown items");
+        
+        // Script-side SetPos/SetSize work in raw screen pixels, while layout-authored exact
+        // sizes and font rendering are scaled up by the engine at higher resolutions. All
+        // script-computed pixel values must therefore be multiplied by the resolution scale
+        // (screenHeight / 1080, same approach LBmaster uses), otherwise at 4K the rows stay
+        // 1080p-sized while the text inside them renders twice as big and everything cramps.
+        float uiScale = GetUIHeightScale();
+        
+        // Size the dropdown to fit the longest label up front, before any widget is created/shown,
+        // instead of resizing everything again later (which fought stale fraction-sized/clipped
+        // child bounds and never actually widened on screen).
+        float itemWidth = 140.0;
+        for (int li = 0; li < m_Subcategories.Count(); li++) {
+            string label = m_Subcategories.Get(li);
+            label.ToUpper();
+            float neededWidth = label.Length() * 10 + 40;
+            if (neededWidth > itemWidth) {
+                itemWidth = neededWidth;
+            }
+        }
+        itemWidth = itemWidth * uiScale;
+        
+        // Stack items vertically with manual positioning
+        // Item height must be >= TabText's fixed 37px (CategoryTab.layout) after scaling, or rows
+        // visually overlap/cramp into each other since each row only advances by itemHeight.
+        // Rows are inset by itemPad inside the framed dropdown and spaced by itemPad, so
+        // each row's own outline frame is visible (SubcategoryDropdownItem.layout).
+        float itemPad = 3.0 * uiScale;
+        float curY = itemPad;
+        float itemHeight = 40.0 * uiScale;
+        
+        for (int i = 0; i < m_Subcategories.Count(); i++) {
+            string subcat = m_Subcategories.Get(i);
+            
+            // Same widgets as the category tab layout, plus an outline frame per row
+            Widget itemPanel = GetGame().GetWorkspace().CreateWidgets(WorkbenchConstants.LAYOUT_SUBCATEGORY_DROPDOWN_ITEM, m_SubcategoryTabsContainer);
+            if (itemPanel) {
+                ButtonWidget itemButton = ButtonWidget.Cast(itemPanel.FindAnyWidget("TabBtn"));
+                ImageWidget itemBg = ImageWidget.Cast(itemPanel.FindAnyWidget("TabBg"));
+                TextWidget itemText = TextWidget.Cast(itemPanel.FindAnyWidget("TabText"));
+                
+                // Format display text
+                string displayText = subcat;
+                displayText.ToUpper();
+                
+                if (itemText) {
+                    itemText.SetText(displayText);
+                }
+                
+                // Position vertically and set size
+                itemPanel.SetPos(itemPad, curY);
+                itemPanel.SetSize(itemWidth - (2 * itemPad), itemHeight);
+                curY = curY + itemHeight + itemPad;
+                
+                // Store subcategory index in UserID (offset by 200000)
+                itemPanel.SetUserID(200000 + i);
+                if (itemButton) {
+                    itemButton.SetUserID(200000 + i);
+                }
+                
+                m_SubcategoryTabPanels.Insert(itemPanel);
+                m_SubcategoryTabs.Insert(itemButton);
+                m_SubcategoryTabBackgrounds.Insert(itemBg);
+                WBDebug("[WorkbenchMod] Created dropdown item: " + subcat);
+            }
+        }
+        
+        // Resize dropdown panel to fit items
+        float panelHeight = curY;
+        if (m_SubcategoryTabsPanel) {
+            m_SubcategoryTabsPanel.SetSize(itemWidth, panelHeight);
+        }
+        WBDebug("[WorkbenchMod] Dropdown sized: uiScale=" + uiScale.ToString() + " itemWidth=" + itemWidth.ToString() + " itemHeight=" + itemHeight.ToString() + " panelHeight=" + panelHeight.ToString());
+        
+        // Dropdown starts hidden — shown on category tab click
+        HideSubcategoryTabs();
+        UpdateSubcategoryHighlight();
+    }
+
+    override bool CategoryHasSubcategories(string category) {
+        if (category == WorkbenchConstants.CATEGORY_ALL || category == "Repair") {
+            return false;
+        }
+        WorkbenchRecipeManager manager = GetWorkbenchRecipeManager();
+        // TH: solo le ricette visibili al giocatore quando il filtro TH e' attivo
+        array<ref WorkbenchRecipe> thHasSubRecipes = TH_GetMenuRecipes(manager);
+        foreach (WorkbenchRecipe recipe : thHasSubRecipes) {
+            if (recipe.category == category && recipe.subcategory != "") {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // TH: ricette da cui costruire le schede categorie/sottocategorie.
+    // Filtro TH spento (o admin): tutte le ricette, come la WorkbenchMod.
+    // Filtro acceso: solo quelle che il giocatore vede su questo banco (GetAvailableRecipes).
+    array<ref WorkbenchRecipe> TH_GetMenuRecipes(WorkbenchRecipeManager manager)
+    {
+        if (!manager || !manager.recipes) {
+            return new array<ref WorkbenchRecipe>;
+        }
+        if (!m_Workbench || !TH_WB_RecipeVisibility.Get().IsFilterActive()) {
+            return manager.recipes;
+        }
+        return manager.GetAvailableRecipes(m_Workbench, m_Workbench.GetWorkbenchID());
     }
 };

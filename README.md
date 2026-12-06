@@ -1061,6 +1061,20 @@ Do not copy, extract, repack, redistribute, reupload or integrate original The H
 
 **Original The Hive extension content © The Hive Project — All Rights Reserved.**
 
+## Extension settings (server)
+
+File: `$profile:TheHive/TheHive_zmWorkbench_Extension/WorkbenchExtension.json`, created with defaults on first start. The server sends the values to each player when they connect.
+
+| Field | Default | Purpose |
+|---|---|---|
+| `SettingsVersion` | `1` | File version, used to add fields without losing existing ones. |
+| `HideLockedRecipes` | `true` | `true`: in the workbench menu each player sees only the recipes whose quest (`required_quest_started`, `required_quest_id`, `required_quest_ids`, `required_quest_ids_any`) and Hardline reputation (`required_hardline_level`) they meet; category and subcategory tabs are built from those recipes only. Admins listed in `AdminUIDs` of `WorkbenchMod/WorkbenchSettings.json` always see everything. `false`: original WorkbenchMod behaviour (all recipes, locked ones with a red Q/H icon). |
+
+Notes:
+- Visual filter only: the server still validates every craft request.
+- A requirement whose system is disabled in `recipes.json` (`enableQuestSystem`, `enableHardlineSystem`) is ignored.
+- Recipes unlocked by a recipe book, a paper or a qualification appear the next time the menu is opened.
+
 ## Convenzione ID quest
 
 Quest, obiettivi e NPC di Expansion usano la convenzione comune a tutti i repository di The Hive: vedi `CONVENZIONE_ID.md`.
