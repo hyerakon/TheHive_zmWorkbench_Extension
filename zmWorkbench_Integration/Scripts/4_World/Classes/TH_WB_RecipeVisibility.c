@@ -1,10 +1,15 @@
-// Controlli di visibilita' delle ricette per il giocatore locale (vedi TH_WB_RecipeVisibility in 3_Game).
-// Usa gli stessi controlli con cui la WorkbenchMod colora di verde/rosso le icone Q e H nel menu.
-class TH_WB_RecipeVisibilityWorld extends TH_WB_RecipeVisibility
+// Quali ricette vede il singolo giocatore nel menu del banco (filtro HideLockedRecipes).
+// Usato solo dal menu (TH_WorkbenchMenu: TH_GetAvailableRecipes / TH_GetMenuRecipes).
+//
+// NOTA: non moddare WorkbenchRecipeManager per fare questo filtro. La WorkbenchMod carica
+// recipes.json con JsonFileLoader<WorkbenchRecipeManager>.JsonLoadFile(ConfigPATH, this):
+// con la classe moddata "this" non e' piu' compatibile con il parametro out e il modulo
+// Game non compila ("Incompatible parameter 'this'", crash del 06/12/2026).
+class TH_WB_RecipeVisibility
 {
     // Attivo solo se acceso nelle impostazioni dell'estensione e se il giocatore non e' admin.
     // Lo stato admin arriva dal server (AdminUIDs di WorkbenchSettings.json); offline e' sempre admin.
-    override bool IsFilterActive()
+    static bool IsFilterActive()
     {
         if (!TH_WB_ExtensionSettings.IsHideLockedRecipesEnabled())
         {
@@ -17,9 +22,10 @@ class TH_WB_RecipeVisibilityWorld extends TH_WB_RecipeVisibility
         return true;
     }
 
-    // Visibile se il giocatore ha la reputazione Hardline e le quest richieste dalla ricetta.
+    // Visibile se il giocatore locale ha la reputazione Hardline e le quest richieste dalla ricetta.
+    // Sono gli stessi controlli con cui la WorkbenchMod colora di verde/rosso le icone H e Q.
     // Se il sistema Hardline o quello delle quest e' spento in recipes.json, quel requisito non conta.
-    override bool IsRecipeVisible(WorkbenchRecipe recipe)
+    static bool IsRecipeVisible(WorkbenchRecipe recipe)
     {
         if (!recipe)
         {

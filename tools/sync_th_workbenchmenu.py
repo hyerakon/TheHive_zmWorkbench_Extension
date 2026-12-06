@@ -30,7 +30,8 @@ DEFAULT_BASE = os.path.join(WS_ROOT, "WorkbenchMod", "Scripts", "5_Mission", "GU
 DEFAULT_OUT = os.path.join(EXT_ROOT, "zmWorkbench_Integration", "Scripts", "5_Mission", "GUI", "TH_WorkbenchMenu.c")
 
 METHODS = ["Init", "ShowModuleTooltip", "UpdateModuleDisplay", "UpdateRequirements",
-           "BuildCategoryTabs", "BuildSubcategoryTabs", "CategoryHasSubcategories"]
+           "BuildCategoryTabs", "BuildSubcategoryTabs", "CategoryHasSubcategories",
+           "LoadAvailableRecipes"]
 
 # Metodi delle schede categorie/sottocategorie: la base li costruisce da TUTTE le ricette;
 # qui usano TH_GetMenuRecipes, che con il filtro TH attivo restituisce solo le ricette
@@ -39,18 +40,36 @@ MENU_RECIPES_METHODS = {"BuildCategoryTabs": "thCatRecipes", "BuildSubcategoryTa
                         "CategoryHasSubcategories": "thHasSubRecipes"}
 
 # Metodi scritti a mano, aggiunti in fondo alla classe generata
-EXTRA_METHODS = """    // TH: ricette da cui costruire le schede categorie/sottocategorie.
+EXTRA_METHODS = """    // TH: elenco delle ricette del banco senza quelle che il giocatore non puo' vedere
+    // (filtro HideLockedRecipes, vedi TH_WB_RecipeVisibility). Usato da LoadAvailableRecipes.
+    // Il filtro sta qui e non in WorkbenchRecipeManager: moddare quella classe rompe il suo
+    // JsonLoadFile(ConfigPATH, this) e il modulo Game non compila.
+    array<ref WorkbenchRecipe> TH_GetAvailableRecipes(WorkbenchRecipeManager manager, string workbench_id)
+    {
+        array<ref WorkbenchRecipe> available = manager.GetAvailableRecipes(m_Workbench, workbench_id);
+        if (!TH_WB_RecipeVisibility.IsFilterActive()) {
+            return available;
+        }
+        for (int thIdx = available.Count() - 1; thIdx >= 0; thIdx--) {
+            if (!TH_WB_RecipeVisibility.IsRecipeVisible(available.Get(thIdx))) {
+                available.RemoveOrdered(thIdx);
+            }
+        }
+        return available;
+    }
+
+    // TH: ricette da cui costruire le schede categorie/sottocategorie.
     // Filtro TH spento (o admin): tutte le ricette, come la WorkbenchMod.
-    // Filtro acceso: solo quelle che il giocatore vede su questo banco (GetAvailableRecipes).
+    // Filtro acceso: solo quelle che il giocatore vede su questo banco.
     array<ref WorkbenchRecipe> TH_GetMenuRecipes(WorkbenchRecipeManager manager)
     {
         if (!manager || !manager.recipes) {
             return new array<ref WorkbenchRecipe>;
         }
-        if (!m_Workbench || !TH_WB_RecipeVisibility.Get().IsFilterActive()) {
+        if (!m_Workbench || !TH_WB_RecipeVisibility.IsFilterActive()) {
             return manager.recipes;
         }
-        return manager.GetAvailableRecipes(m_Workbench, m_Workbench.GetWorkbenchID());
+        return TH_GetAvailableRecipes(manager, m_Workbench.GetWorkbenchID());
     }
 """
 
@@ -148,6 +167,9 @@ def patch(name, body):
             "    moduleClasses.Insert(thModSlots.Get(thModIdx), thModClasses.Get(thModIdx));",
             "}",
         ], name)
+    if name == "LoadAvailableRecipes":
+        body = replace_all(body, "manager.GetAvailableRecipes(m_Workbench, workbench_id)",
+                           "TH_GetAvailableRecipes(manager, workbench_id)", name)
     if name in MENU_RECIPES_METHODS:
         var = MENU_RECIPES_METHODS[name]
         if var in body:
@@ -183,7 +205,7 @@ def main():
         "// FILE GENERATO da tools/sync_th_workbenchmenu.py - non modificare a mano.\n"
         "// Metodi copiati dalla WorkbenchMenu.c della WorkbenchMod con le sole aggiunte TH\n"
         "// (layout TH_LAYOUT_MAIN, moduli da TH_WB_Modules, schede categorie filtrate con\n"
-        "// TH_GetMenuRecipes). Dopo un aggiornamento della\n"
+        "// TH_GetMenuRecipes, elenco ricette filtrato con TH_GetAvailableRecipes). Dopo un aggiornamento della\n"
         "// WorkbenchMod rilanciare lo script.\n"
         "modded class WorkbenchMenu extends UIScriptedMenu\n{\n"
     )

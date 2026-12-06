@@ -1,7 +1,7 @@
 // FILE GENERATO da tools/sync_th_workbenchmenu.py - non modificare a mano.
 // Metodi copiati dalla WorkbenchMenu.c della WorkbenchMod con le sole aggiunte TH
 // (layout TH_LAYOUT_MAIN, moduli da TH_WB_Modules, schede categorie filtrate con
-// TH_GetMenuRecipes). Dopo un aggiornamento della
+// TH_GetMenuRecipes, elenco ricette filtrato con TH_GetAvailableRecipes). Dopo un aggiornamento della
 // WorkbenchMod rilanciare lo script.
 modded class WorkbenchMenu extends UIScriptedMenu
 {
@@ -1339,17 +1339,126 @@ modded class WorkbenchMenu extends UIScriptedMenu
         return false;
     }
 
+    override void LoadAvailableRecipes() {
+        if (!m_Workbench) {
+            WBDebug("[WorkbenchMod] LoadAvailableRecipes: No workbench set!");
+            return;
+        }
+        
+        // Clear existing slots
+        Widget child = m_RecipeGrid.GetChildren();
+        while (child) {
+            Widget next = child.GetSibling();
+            delete child;
+            child = next;
+        }
+        
+        // Clear cached widget references
+        m_RecipeSlotCaches.Clear();
+        
+        // Clear availability hash to force re-evaluation
+        m_AvailabilityHash = "";
+        
+        // Check if recipe manager has data
+        WorkbenchRecipeManager manager = GetWorkbenchRecipeManager();
+        WBDebug("[WorkbenchMod] Recipe manager has " + manager.recipes.Count().ToString() + " total recipes");
+        
+        // Get the workbench ID by calling GetWorkbenchID() (accessible in 5_Mission)
+        string workbench_id = m_Workbench.GetWorkbenchID();
+        WBDebug("[WorkbenchMod] Workbench ID: " + workbench_id);
+        
+        array<ref WorkbenchRecipe> recipes = TH_GetAvailableRecipes(manager, workbench_id);
+        WBDebug("[WorkbenchMod] GetAvailableRecipes returned " + recipes.Count().ToString() + " recipes");
+        
+        // Filter by category
+        if (m_CurrentCategory != WorkbenchConstants.CATEGORY_ALL) {
+            array<ref WorkbenchRecipe> filtered = new array<ref WorkbenchRecipe>;
+            foreach (WorkbenchRecipe r : recipes) {
+                if (r.category == m_CurrentCategory) {
+                    filtered.Insert(r);
+                }
+            }
+            recipes = filtered;
+            WBDebug("[WorkbenchMod] After category filter (" + m_CurrentCategory + "): " + recipes.Count().ToString() + " recipes");
+        }
+        
+        // Filter by subcategory (only when a specific subcategory is selected)
+        if (m_CurrentSubcategory != "" && m_CurrentSubcategory != WorkbenchConstants.CATEGORY_ALL) {
+            array<ref WorkbenchRecipe> subcatFiltered = new array<ref WorkbenchRecipe>;
+            foreach (WorkbenchRecipe scr : recipes) {
+                if (scr.subcategory == m_CurrentSubcategory) {
+                    subcatFiltered.Insert(scr);
+                }
+            }
+            recipes = subcatFiltered;
+            WBDebug("[WorkbenchMod] After subcategory filter (" + m_CurrentSubcategory + "): " + recipes.Count().ToString() + " recipes");
+        }
+        
+        // Filter by search text
+        if (m_SearchText != "" && m_SearchText.Length() > 0) {
+            array<ref WorkbenchRecipe> searchFiltered = new array<ref WorkbenchRecipe>;
+            foreach (WorkbenchRecipe sr : recipes) {
+                string recipeName = sr.display_name;
+                if (recipeName == "") {
+                    recipeName = sr.GetResultDisplayName();
+                }
+                recipeName.ToLower();
+                string resultClass = sr.GetIconClassname();
+                resultClass.ToLower();
+                
+                if (recipeName.Contains(m_SearchText) || resultClass.Contains(m_SearchText)) {
+                    searchFiltered.Insert(sr);
+                }
+            }
+            recipes = searchFiltered;
+            WBDebug("[WorkbenchMod] After search filter (" + m_SearchText + "): " + recipes.Count().ToString() + " recipes");
+        }
+        
+        WBDebug(string.Format("[WorkbenchMod] Displaying %1 recipes", recipes.Count()));
+        
+        // Cancel any pending batched creation from previous load
+        GetGame().GetCallQueue(CALL_CATEGORY_GUI).Remove(this.CreateRecipeSlotBatch);
+        
+        // Store filtered recipes for batched creation
+        m_PendingRecipeSlots = recipes;
+        m_PendingRecipeIndex = 0;
+        
+        // Create first batch immediately so UI isn't empty
+        CreateRecipeSlotBatch();
+        
+        // Calculate scroll based on TOTAL recipe count (not just first batch)
+        UpdateRecipeScrollLayout(recipes.Count());
+    }
+
+    // TH: elenco delle ricette del banco senza quelle che il giocatore non puo' vedere
+    // (filtro HideLockedRecipes, vedi TH_WB_RecipeVisibility). Usato da LoadAvailableRecipes.
+    // Il filtro sta qui e non in WorkbenchRecipeManager: moddare quella classe rompe il suo
+    // JsonLoadFile(ConfigPATH, this) e il modulo Game non compila.
+    array<ref WorkbenchRecipe> TH_GetAvailableRecipes(WorkbenchRecipeManager manager, string workbench_id)
+    {
+        array<ref WorkbenchRecipe> available = manager.GetAvailableRecipes(m_Workbench, workbench_id);
+        if (!TH_WB_RecipeVisibility.IsFilterActive()) {
+            return available;
+        }
+        for (int thIdx = available.Count() - 1; thIdx >= 0; thIdx--) {
+            if (!TH_WB_RecipeVisibility.IsRecipeVisible(available.Get(thIdx))) {
+                available.RemoveOrdered(thIdx);
+            }
+        }
+        return available;
+    }
+
     // TH: ricette da cui costruire le schede categorie/sottocategorie.
     // Filtro TH spento (o admin): tutte le ricette, come la WorkbenchMod.
-    // Filtro acceso: solo quelle che il giocatore vede su questo banco (GetAvailableRecipes).
+    // Filtro acceso: solo quelle che il giocatore vede su questo banco.
     array<ref WorkbenchRecipe> TH_GetMenuRecipes(WorkbenchRecipeManager manager)
     {
         if (!manager || !manager.recipes) {
             return new array<ref WorkbenchRecipe>;
         }
-        if (!m_Workbench || !TH_WB_RecipeVisibility.Get().IsFilterActive()) {
+        if (!m_Workbench || !TH_WB_RecipeVisibility.IsFilterActive()) {
             return manager.recipes;
         }
-        return manager.GetAvailableRecipes(m_Workbench, m_Workbench.GetWorkbenchID());
+        return TH_GetAvailableRecipes(manager, m_Workbench.GetWorkbenchID());
     }
 };
